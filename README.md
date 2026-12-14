@@ -1,3 +1,21 @@
+# Tera Insights' fork of go-webview2
+
+Branch `ticrypt-v1.0.22` is github.com/wailsapp/go-webview2 v1.0.22, the release that Wails 2
+pins, with one change: `Chromium.Focus` (pkg/edge/chromium.go) logs a refused focus instead of
+exiting the process, and does nothing until the controller is ready. Upstream made that change
+only in the Wails 3 webview2 module (wailsapp/wails#5568 and #5658); no go-webview2 release has
+it.
+
+It is used through a `replace`, so the module path in go.mod stays github.com/wailsapp/go-webview2:
+
+    replace github.com/wailsapp/go-webview2 => github.com/tera-insights/go-webview2 v1.0.22-ticrypt.1
+
+Drop the `replace` when Wails 2 moves to a go-webview2 release whose Focus no longer exits.
+
+The original README follows.
+
+---
+
 
 This is a locally maintained fork of [go-webview2](https://github.com/jchv/go-webview2) 
 that is intended to be used with Wails applications. It is not intended to be used

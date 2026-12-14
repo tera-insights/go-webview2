@@ -569,10 +569,32 @@ func (e *Chromium) NotifyParentWindowPositionChanged() error {
 	return e.controller.NotifyParentWindowPositionChanged()
 }
 
+// IsReady reports whether the WebView2 controller has been fully initialised. e.controller is
+// assigned partway through CreateCoreWebView2ControllerCompleted, before the controller's COM
+// setup has finished, so a non-nil controller is not enough to call into it. The inited flag is
+// set only after setup completes. Safe to call from any goroutine.
+//
+// From the Wails 3 webview2 module (wailsapp/wails#5568).
+func (e *Chromium) IsReady() bool {
+	return atomic.LoadUintptr(&e.inited) != 0
+}
+
+// Focus moves the keyboard focus into the webview. A refused focus is logged, never fatal.
+//
+// Upstream v1.0.22 routes a failed MoveFocus through errorCallback, which exits the process.
+// MoveFocus fails with E_INVALIDARG ("The parameter is incorrect") when WM_SETFOCUS reaches the
+// window while a modal dialog has it disabled, and the application quit with it. The Wails 3
+// webview2 module logs the refusal instead (wailsapp/wails#5568, #5658); this is that change.
+// A dropped focus request is harmless: the window is focused again when the dialog closes.
 func (e *Chromium) Focus() {
+	// WM_SETFOCUS can be dispatched re-entrantly while the controller is still being
+	// configured; calling MoveFocus on a partially initialised controller fails too.
+	if !e.IsReady() {
+		return
+	}
 	err := e.controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC)
 	if err != nil {
-		e.errorCallback(err)
+		log.Printf("[WebView2] Focus failed: %v", err)
 	}
 }
 
